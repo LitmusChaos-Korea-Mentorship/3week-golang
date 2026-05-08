@@ -27,6 +27,7 @@ func main() {
 		fmt.Printf("%d번째 반복\n", i)
 	}
 
+	// for문을 while문처럼 사용
 	n := 0
 	for n < 3 {
 		fmt.Println("n =", n)
@@ -38,9 +39,8 @@ func main() {
 		fmt.Printf("[%d] %s\n", index, value)
 	}
 
-	for i := 1; i <= 100; i++ {
-		if i%2 == 0 {
-			fmt.Println(i)
-		}
+	//실습 추가
+	for i := 2; i <= 100; i += 2 {
+		fmt.Println(i)
 	}
 }

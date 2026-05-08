@@ -23,6 +23,9 @@ func add(a, b int) int {
 func main() {
 	fmt.Println(greet("Alice"))
 
+	//실습 추가
+	fmt.Println(add(2, 5))
+
 	result, err := divide(10, 3)
 	if err != nil {
 		fmt.Println("error:", err)
@@ -37,6 +40,4 @@ func main() {
 	}
 
 	fmt.Println("result:", result)
-
-	fmt.Println(add(10, 30))
 }
