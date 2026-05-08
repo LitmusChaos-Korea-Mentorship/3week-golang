@@ -4,27 +4,22 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/mail"
 	"strconv"
 	"strings"
 )
 
-type User struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
-	Age  int    `json:"age"`
-}
-
 type userRequest struct {
-	Name string `json:"name"`
-	Age  int    `json:"age"`
+	Name  string `json:"name"`
+	Age   int    `json:"age"`
+	Email string `json:"email"`
 }
-
-var users = []User{}
-var nextID = 1
 
 func main() {
-	http.HandleFunc("/users", usersHandler)
-	http.HandleFunc("/users/", userByIDHandler)
+	store := NewStore()
+
+	http.HandleFunc("/users", usersHandler(store))
+	http.HandleFunc("/users/", userByIDHandler(store))
 
 	fmt.Println("server started: http://localhost:8080")
 	if err := http.ListenAndServe(":8080", nil); err != nil {
@@ -32,97 +27,118 @@ func main() {
 	}
 }
 
-func usersHandler(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodGet:
-		getUsers(w)
-	case http.MethodPost:
-		createUser(w, r)
-	default:
-		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+func usersHandler(s *Store) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			getUsers(w, r, s)
+		case http.MethodPost:
+			createUser(w, r, s)
+		default:
+			writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		}
 	}
 }
 
-func userByIDHandler(w http.ResponseWriter, r *http.Request) {
-	id, ok := idFromPath(r.URL.Path)
-	if !ok {
-		writeError(w, http.StatusBadRequest, "invalid user id")
+func userByIDHandler(s *Store) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := idFromPath(r.URL.Path)
+		if !ok {
+			writeError(w, http.StatusBadRequest, "invalid user id")
+			return
+		}
+
+		switch r.Method {
+		case http.MethodGet:
+			getUser(w, id, s)
+		case http.MethodPut:
+			updateUser(w, r, id, s)
+		case http.MethodDelete:
+			deleteUser(w, id, s)
+		default:
+			writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		}
+	}
+}
+
+func getUsers(w http.ResponseWriter, r *http.Request, s *Store) {
+	query := r.URL.Query()
+	if len(query) == 0 {
+		writeJSON(w, http.StatusOK, s.GetUsers())
 		return
 	}
 
-	switch r.Method {
-	case http.MethodGet:
-		getUser(w, id)
-	case http.MethodPut:
-		updateUser(w, r, id)
-	case http.MethodDelete:
-		deleteUser(w, id)
-	default:
-		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
-	}
-}
-
-func getUsers(w http.ResponseWriter) {
-	writeJSON(w, http.StatusOK, users)
-}
-
-func getUser(w http.ResponseWriter, id int) {
-	for _, user := range users {
-		if user.ID == id {
-			writeJSON(w, http.StatusOK, user)
+	for key := range query {
+		if key != "minAge" {
+			writeError(w, http.StatusBadRequest, "unknown query parameter: "+key)
 			return
 		}
 	}
 
-	writeError(w, http.StatusNotFound, "user not found")
+	if len(query["minAge"]) > 1 {
+		writeError(w, http.StatusBadRequest, "minAge must not be duplicated")
+		return
+	}
+
+	minAgeStr := query.Get("minAge")
+
+	minAge, err := strconv.Atoi(minAgeStr)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "minAge must be a number")
+		return
+	}
+	if minAge < 0 {
+		writeError(w, http.StatusBadRequest, "minAge must be greater than or equal to 0")
+		return
+	}
+
+	result := []User{}
+	for _, u := range s.GetUsers() {
+		if u.Age >= minAge {
+			result = append(result, u)
+		}
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
-func createUser(w http.ResponseWriter, r *http.Request) {
+func getUser(w http.ResponseWriter, id int, s *Store) {
+	user, ok := s.GetUserByID(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, user)
+}
+
+func createUser(w http.ResponseWriter, r *http.Request, s *Store) {
 	req, ok := decodeUserRequest(w, r)
 	if !ok {
 		return
 	}
-
-	user := User{
-		ID:   nextID,
-		Name: req.Name,
-		Age:  req.Age,
-	}
-	nextID++
-	users = append(users, user)
-
+	user := s.CreateUser(req.Name, req.Age, req.Email)
 	writeJSON(w, http.StatusCreated, user)
 }
 
-func updateUser(w http.ResponseWriter, r *http.Request, id int) {
+func updateUser(w http.ResponseWriter, r *http.Request, id int, s *Store) {
 	req, ok := decodeUserRequest(w, r)
 	if !ok {
 		return
 	}
-
-	for i := range users {
-		if users[i].ID == id {
-			users[i].Name = req.Name
-			users[i].Age = req.Age
-			writeJSON(w, http.StatusOK, users[i])
-			return
-		}
+	user, ok := s.UpdateUser(id, req.Name, req.Age, req.Email)
+	if !ok {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
 	}
-
-	writeError(w, http.StatusNotFound, "user not found")
+	writeJSON(w, http.StatusOK, user)
 }
 
-func deleteUser(w http.ResponseWriter, id int) {
-	for i := range users {
-		if users[i].ID == id {
-			deleted := users[i]
-			users = append(users[:i], users[i+1:]...)
-			writeJSON(w, http.StatusOK, deleted)
-			return
-		}
+func deleteUser(w http.ResponseWriter, id int, s *Store) {
+	user, ok := s.DeleteUser(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
 	}
-
-	writeError(w, http.StatusNotFound, "user not found")
+	writeJSON(w, http.StatusOK, user)
 }
 
 func decodeUserRequest(w http.ResponseWriter, r *http.Request) (userRequest, bool) {
@@ -136,6 +152,16 @@ func decodeUserRequest(w http.ResponseWriter, r *http.Request) (userRequest, boo
 
 	if strings.TrimSpace(req.Name) == "" {
 		writeError(w, http.StatusBadRequest, "name is required")
+		return userRequest{}, false
+	}
+
+	if strings.TrimSpace(req.Email) == "" {
+		writeError(w, http.StatusBadRequest, "email is required")
+		return userRequest{}, false
+	}
+
+	if _, err := mail.ParseAddress(req.Email); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid email format")
 		return userRequest{}, false
 	}
 
