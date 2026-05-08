@@ -16,6 +16,13 @@ func divide(a, b float64) (float64, error) {
 	return a / b, nil
 }
 
+func add(a, b int64) (int64, error) {
+	if b > (9223372036854775807 - a) {
+		return 0, errors.New("int64의 범위를 초과합니다")
+	}
+	return a + b, nil
+}
+
 func main() {
 	fmt.Println(greet("Alice"))
 
@@ -33,4 +40,11 @@ func main() {
 	}
 
 	fmt.Println("result:", result)
+
+	res, err := add(9223372036854775807, 1)
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	fmt.Println("res: ", res)
 }
