@@ -9,12 +9,18 @@ func main() {
 	score := 98.5
 	isStudent := true
 
+	height := 56
+	isAdmin := false
+	email := "yooncer00@gmail.com"
+
 	fmt.Println("name:", name)
 	fmt.Println("age:", age)
 	fmt.Println("city:", city)
 	fmt.Println("score:", score)
 	fmt.Println("isStudent:", isStudent)
-
+	fmt.Println("height:", height)
+	fmt.Println("isAdmin:", isAdmin)
+	fmt.Println("email:", email)
 	age = age + 1
 	fmt.Printf("%s is %d years old next year.\n", name, age)
 
