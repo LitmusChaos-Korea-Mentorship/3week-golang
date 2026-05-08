@@ -18,6 +18,7 @@ func main() {
 		"Bob":   75,
 	}
 	scores["Carol"] = 88
+	scores["Jovid"] = 96
 
 	aliceScore, ok := scores["Alice"]
 	if ok {
@@ -27,4 +28,11 @@ func main() {
 	for name, score := range scores {
 		fmt.Printf("%s: %d점\n", name, score)
 	}
+
+	var sum int
+
+	for _, score := range scores {
+		sum += score
+	}
+	fmt.Printf("average score: %.2f\n", float64(sum)/float64(len(scores)))
 }
