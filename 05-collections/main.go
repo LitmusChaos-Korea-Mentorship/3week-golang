@@ -24,6 +24,12 @@ func main() {
 		fmt.Println("Alice score:", aliceScore)
 	}
 
+	scores["창현"] = 63
+	myScore, ok := scores["창현"]
+	if ok {
+		fmt.Println("my score:", myScore)
+	}
+
 	for name, score := range scores {
 		fmt.Printf("%s: %d점\n", name, score)
 	}
