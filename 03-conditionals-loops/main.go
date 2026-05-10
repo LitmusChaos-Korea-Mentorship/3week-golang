@@ -27,6 +27,7 @@ func main() {
 		fmt.Printf("%d번째 반복\n", i)
 	}
 
+	// for문을 while문처럼 사용
 	n := 0
 	for n < 3 {
 		fmt.Println("n =", n)
@@ -36,5 +37,10 @@ func main() {
 	fruits := []string{"apple", "banana", "cherry"}
 	for index, value := range fruits {
 		fmt.Printf("[%d] %s\n", index, value)
+	}
+
+	//실습 추가
+	for i := 2; i <= 100; i += 2 {
+		fmt.Println(i)
 	}
 }
