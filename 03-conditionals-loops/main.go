@@ -37,4 +37,13 @@ func main() {
 	for index, value := range fruits {
 		fmt.Printf("[%d] %s\n", index, value)
 	}
+
+	for i := 2; i <= 100; i += 2 {
+		fmt.Printf("%d ", i)
+	}
+	for i := 1; i <= 100; i++ {
+		if i%2 == 0 {
+			fmt.Printf("%d", i)
+		}
+	}
 }

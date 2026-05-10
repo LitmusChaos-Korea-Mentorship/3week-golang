@@ -61,4 +61,3 @@ curl -X DELETE http://localhost:8080/users/1
 
 - `GET /users?minAge=20`처럼 특정 나이 이상만 조회하는 기능을 추가해 보세요.
 - `Email` 필드를 추가하고 생성, 수정, 조회 응답에 포함해 보세요.
-- 전역 변수 대신 `type Store struct`를 만들어 저장소 로직을 메서드로 분리해 보세요.
