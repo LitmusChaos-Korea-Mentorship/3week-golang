@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -9,18 +10,60 @@ import (
 )
 
 type User struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
-	Age  int    `json:"age"`
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Age   int    `json:"age"`
+	Email string `json:"email"`
+}
+
+func (u User) isOlderThan(age int) bool {
+	return u.Age >= age
 }
 
 type userRequest struct {
-	Name string `json:"name"`
-	Age  int    `json:"age"`
+	Name  string `json:"name"`
+	Age   int    `json:"age"`
+	Email string `json:"email"`
 }
 
-var users = []User{}
+type Store struct {
+	users []User
+}
+
 var nextID = 1
+var store = Store{users: []User{}}
+
+func (s *Store) addUser(user User) {
+	s.users = append(s.users, user)
+}
+
+func (s *Store) getUsers(age int) []User {
+	var res []User
+	for _, user := range s.users {
+		if user.isOlderThan(age) {
+			res = append(res, user)
+		}
+	}
+	return res
+}
+
+func (s *Store) getUserBy(id int) (User, error) {
+	for _, user := range s.users {
+		if user.ID == id {
+			return user, nil
+		}
+	}
+	return User{}, errors.New("user not found")
+}
+
+func (s *Store) deleteUser(id int) {
+	for i := range s.users {
+		if s.users[i].ID == id {
+			s.users = append(s.users[:i], s.users[i+1:]...)
+			return
+		}
+	}
+}
 
 func main() {
 	http.HandleFunc("/users", usersHandler)
@@ -30,12 +73,14 @@ func main() {
 	if err := http.ListenAndServe(":8080", nil); err != nil {
 		fmt.Println("server error:", err)
 	}
+
+	//- 전역 변수 대신 `type Store struct`를 만들어 저장소 로직을 메서드로 분리해 보세요.
 }
 
 func usersHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		getUsers(w)
+		getUsers(w, r)
 	case http.MethodPost:
 		createUser(w, r)
 	default:
@@ -62,19 +107,24 @@ func userByIDHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func getUsers(w http.ResponseWriter) {
-	writeJSON(w, http.StatusOK, users)
+func getUsers(w http.ResponseWriter, r *http.Request) {
+	minAge := r.URL.Query().Get("minAge")
+	age, err := strconv.Atoi(minAge)
+	if err != nil {
+		errors.New("invalid minAge query parameter")
+	}
+
+	writeJSON(w, http.StatusOK, store.getUsers(age))
 }
 
 func getUser(w http.ResponseWriter, id int) {
-	for _, user := range users {
-		if user.ID == id {
-			writeJSON(w, http.StatusOK, user)
-			return
-		}
+	if user, err := store.getUserBy(id); err != nil {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
+	} else {
+		writeJSON(w, http.StatusOK, user)
+		return
 	}
-
-	writeError(w, http.StatusNotFound, "user not found")
 }
 
 func createUser(w http.ResponseWriter, r *http.Request) {
@@ -84,12 +134,13 @@ func createUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user := User{
-		ID:   nextID,
-		Name: req.Name,
-		Age:  req.Age,
+		ID:    nextID,
+		Name:  req.Name,
+		Age:   req.Age,
+		Email: req.Email,
 	}
 	nextID++
-	users = append(users, user)
+	store.addUser(user)
 
 	writeJSON(w, http.StatusCreated, user)
 }
@@ -100,29 +151,21 @@ func updateUser(w http.ResponseWriter, r *http.Request, id int) {
 		return
 	}
 
-	for i := range users {
-		if users[i].ID == id {
-			users[i].Name = req.Name
-			users[i].Age = req.Age
-			writeJSON(w, http.StatusOK, users[i])
-			return
-		}
+	user, err := store.getUserBy(id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
 	}
-
-	writeError(w, http.StatusNotFound, "user not found")
+	user.Name = req.Name
+	user.Age = req.Age
+	writeJSON(w, http.StatusOK, user)
 }
 
 func deleteUser(w http.ResponseWriter, id int) {
-	for i := range users {
-		if users[i].ID == id {
-			deleted := users[i]
-			users = append(users[:i], users[i+1:]...)
-			writeJSON(w, http.StatusOK, deleted)
-			return
-		}
+	if _, err := store.getUserBy(id); err != nil {
+		writeError(w, http.StatusNotFound, "user not found")
 	}
-
-	writeError(w, http.StatusNotFound, "user not found")
+	store.deleteUser(id)
 }
 
 func decodeUserRequest(w http.ResponseWriter, r *http.Request) (userRequest, bool) {

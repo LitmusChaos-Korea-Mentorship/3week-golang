@@ -18,6 +18,7 @@ func main() {
 		"Bob":   75,
 	}
 	scores["Carol"] = 88
+	scores["박현태"] = 95
 
 	aliceScore, ok := scores["Alice"]
 	if ok {
@@ -27,4 +28,10 @@ func main() {
 	for name, score := range scores {
 		fmt.Printf("%s: %d점\n", name, score)
 	}
+
+	totalScore := 0
+	for _, score := range scores {
+		totalScore += score
+	}
+	fmt.Println(totalScore / len(scores))
 }
