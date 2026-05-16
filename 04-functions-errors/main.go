@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 )
 
@@ -9,28 +8,14 @@ func greet(name string) string {
 	return "안녕하세요, " + name + "님!"
 }
 
-func divide(a, b float64) (float64, error) {
-	if b == 0 {
-		return 0, errors.New("0으로 나눌 수 없습니다")
-	}
-	return a / b, nil
+func plus(a, b int) int {
+	return a + b
 }
 
 func main() {
-	fmt.Println(greet("Alice"))
+	fmt.Println(greet("Taeyoung"))
 
-	result, err := divide(10, 3)
-	if err != nil {
-		fmt.Println("error:", err)
-	} else {
-		fmt.Printf("result: %.2f\n", result)
-	}
-
-	result, err = divide(5, 0)
-	if err != nil {
-		fmt.Println("error:", err)
-		return
-	}
+	result := plus(3, 4)
 
 	fmt.Println("result:", result)
 }
