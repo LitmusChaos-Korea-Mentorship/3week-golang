@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go version *)",
+      "Bash(go build *)",
+      "Bash(go run *)",
+      "Bash(curl -s -o /dev/null http://localhost:8080/users)",
+      "Bash(curl -s -X POST http://localhost:8080/users -H 'Content-Type: application/json' -d '{\"name\":\"Alice\",\"age\":25}')",
+      "Bash(curl -s -X POST http://localhost:8080/users -H 'Content-Type: application/json' -d '{\"name\":\"Bob\",\"age\":17}')",
+      "Bash(curl -s -X POST http://localhost:8080/users -H 'Content-Type: application/json' -d '{\"name\":\"Carol\",\"age\":30}')",
+      "Bash(curl -s http://localhost:8080/users)",
+      "Bash(curl -s 'http://localhost:8080/users?minAge=20')"
+    ]
+  }
+}
