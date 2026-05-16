@@ -3,28 +3,23 @@ package main
 import "fmt"
 
 func main() {
-	numbers := [3]int{10, 20, 30}
-	fmt.Println("array:", numbers)
-	fmt.Println("first number:", numbers[0])
 
-	names := []string{"Alice", "Bob", "Carol"}
-	names = append(names, "Dave")
+	names := []string{"Alice", "Bob", "Carol", "Taeyoung"}
 
 	fmt.Println("slice:", names)
-	fmt.Println("slice length:", len(names))
 
 	scores := map[string]int{
-		"Alice": 90,
-		"Bob":   75,
-	}
-	scores["Carol"] = 88
-
-	aliceScore, ok := scores["Alice"]
-	if ok {
-		fmt.Println("Alice score:", aliceScore)
+		"Alice":    90,
+		"Bob":      75,
+		"Carol":    88,
+		"Taeyoung": 95,
 	}
 
-	for name, score := range scores {
-		fmt.Printf("%s: %d점\n", name, score)
+	average := 0
+	for _, score := range scores {
+		average += score
 	}
+	average /= len(scores)
+
+	fmt.Println("average score:", average)
 }
