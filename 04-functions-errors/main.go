@@ -16,6 +16,10 @@ func divide(a, b float64) (float64, error) {
 	return a / b, nil
 }
 
+func add(a, b int) int {
+	return a + b
+}
+
 func main() {
 	fmt.Println(greet("Alice"))
 
@@ -31,6 +35,8 @@ func main() {
 		fmt.Println("error:", err)
 		return
 	}
+
+	fmt.Println("add:", add(3, 2));
 
 	fmt.Println("result:", result)
 }
