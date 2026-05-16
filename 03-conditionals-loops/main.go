@@ -37,4 +37,10 @@ func main() {
 	for index, value := range fruits {
 		fmt.Printf("[%d] %s\n", index, value)
 	}
+
+	fmt.Println("1~100 짝수:")
+	for i := 2; i <= 100; i += 2 {
+		fmt.Printf("%d ", i)
+	}
+	fmt.Println()
 }
