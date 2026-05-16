@@ -16,6 +16,10 @@ func divide(a, b float64) (float64, error) {
 	return a / b, nil
 }
 
+func add(a, b int) int {
+	return a + b
+}
+
 func main() {
 	fmt.Println(greet("Alice"))
 
@@ -29,8 +33,10 @@ func main() {
 	result, err = divide(5, 0)
 	if err != nil {
 		fmt.Println("error:", err)
-		return
+	} else {
+		fmt.Println("result:", result)
 	}
 
-	fmt.Println("result:", result)
+	sum := add(10, 20)
+	fmt.Println("10 + 20 =", sum)
 }
