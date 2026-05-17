@@ -21,12 +21,78 @@ type userRequest struct {
 	Email string `json:"email"`
 }
 
-var users = []User{}
-var nextID = 1
+// var users = []User{}
+// var nextID = 1
+type Store struct {
+	users  []User
+	nextID int
+}
+
+func NewStore() *Store {
+	return &Store{
+		users:  []User{},
+		nextID: 1,
+	}
+}
+
+func (s *Store) GetAll() []User {
+	return s.users
+}
+
+func (s *Store) GetByID(id int) (User, bool) {
+	for _, user := range s.users {
+		if user.ID == id {
+			return user, true
+		}
+	}
+	return User{}, false
+}
+
+func (s *Store) Create(req userRequest) User {
+	user := User{
+		ID:    s.nextID,
+		Name:  req.Name,
+		Age:   req.Age,
+		Email: req.Email,
+	}
+	s.nextID++
+	s.users = append(s.users, user)
+	return user
+}
+
+func (s *Store) Update(id int, req userRequest) (User, bool) {
+	for i := range s.users {
+		if s.users[i].ID == id {
+			s.users[i].Name = req.Name
+			s.users[i].Age = req.Age
+			s.users[i].Email = req.Email
+			return s.users[i], true
+		}
+	}
+	return User{}, false
+}
+
+func (s *Store) Delete(id int) (User, bool) {
+	for i := range s.users {
+		if s.users[i].ID == id {
+			deleted := s.users[i]
+			s.users = append(s.users[:i], s.users[i+1:]...)
+			return deleted, true
+		}
+	}
+	return User{}, false
+}
+
+type Server struct {
+	store *Store
+}
 
 func main() {
-	http.HandleFunc("/users", usersHandler)
-	http.HandleFunc("/users/", userByIDHandler)
+	server := &Server{
+		store: NewStore(),
+	}
+	http.HandleFunc("/users", server.usersHandler)
+	http.HandleFunc("/users/", server.userByIDHandler)
 
 	fmt.Println("server started: http://localhost:8080")
 	if err := http.ListenAndServe(":8080", nil); err != nil {
@@ -34,18 +100,18 @@ func main() {
 	}
 }
 
-func usersHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) usersHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		getUsers(w, r)
+		s.getUsers(w, r)
 	case http.MethodPost:
-		createUser(w, r)
+		s.createUser(w, r)
 	default:
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
 	}
 }
 
-func userByIDHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) userByIDHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := idFromPath(r.URL.Path)
 	if !ok {
 		writeError(w, http.StatusBadRequest, "invalid user id")
@@ -54,21 +120,21 @@ func userByIDHandler(w http.ResponseWriter, r *http.Request) {
 
 	switch r.Method {
 	case http.MethodGet:
-		getUser(w, id)
+		s.getUser(w, id)
 	case http.MethodPut:
-		updateUser(w, r, id)
+		s.updateUser(w, r, id)
 	case http.MethodDelete:
-		deleteUser(w, id)
+		s.deleteUser(w, id)
 	default:
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
 	}
 }
 
-func getUsers(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getUsers(w http.ResponseWriter, r *http.Request) {
 	minAgeStr := r.URL.Query().Get("minAge")
 
 	if minAgeStr == "" {
-		writeJSON(w, http.StatusOK, users)
+		writeJSON(w, http.StatusOK, s.store.GetAll())
 		return
 	}
 
@@ -79,7 +145,7 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 	}
 
 	filteredUsers := []User{}
-	for _, user := range users {
+	for _, user := range s.store.GetAll() {
 		if user.Age >= minAge {
 			filteredUsers = append(filteredUsers, user)
 		}
@@ -88,65 +154,47 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, filteredUsers)
 }
 
-func getUser(w http.ResponseWriter, id int) {
-	for _, user := range users {
-		if user.ID == id {
-			writeJSON(w, http.StatusOK, user)
-			return
-		}
+func (s *Server) getUser(w http.ResponseWriter, id int) {
+	user, found := s.store.GetByID(id)
+	if !found {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
 	}
-
-	writeError(w, http.StatusNotFound, "user not found")
+	writeJSON(w, http.StatusOK, user)
 }
 
-func createUser(w http.ResponseWriter, r *http.Request) {
+func (s *Server) createUser(w http.ResponseWriter, r *http.Request) {
 	req, ok := decodeUserRequest(w, r)
 	if !ok {
 		return
 	}
-
-	user := User{
-		ID:    nextID,
-		Name:  req.Name,
-		Age:   req.Age,
-		Email: req.Email,
-	}
-	nextID++
-	users = append(users, user)
-
+	user := s.store.Create(req)
 	writeJSON(w, http.StatusCreated, user)
 }
 
-func updateUser(w http.ResponseWriter, r *http.Request, id int) {
+func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, id int) {
 	req, ok := decodeUserRequest(w, r)
 	if !ok {
 		return
 	}
 
-	for i := range users {
-		if users[i].ID == id {
-			users[i].Name = req.Name
-			users[i].Age = req.Age
-			users[i].Email = req.Email
-			writeJSON(w, http.StatusOK, users[i])
-			return
-		}
+	user, updated := s.store.Update(id, req)
+	if !updated {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
 	}
 
-	writeError(w, http.StatusNotFound, "user not found")
+	writeJSON(w, http.StatusOK, user)
 }
 
-func deleteUser(w http.ResponseWriter, id int) {
-	for i := range users {
-		if users[i].ID == id {
-			deleted := users[i]
-			users = append(users[:i], users[i+1:]...)
-			writeJSON(w, http.StatusOK, deleted)
-			return
-		}
+func (s *Server) deleteUser(w http.ResponseWriter, id int) {
+	user, deleted := s.store.Delete(id)
+	if !deleted {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
 	}
 
-	writeError(w, http.StatusNotFound, "user not found")
+	writeJSON(w, http.StatusOK, user)
 }
 
 func decodeUserRequest(w http.ResponseWriter, r *http.Request) (userRequest, bool) {
