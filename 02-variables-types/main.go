@@ -20,4 +20,12 @@ func main() {
 
 	fmt.Printf("type of score: %T\n", score)
 	fmt.Printf("score with one decimal place: %.1f\n", score)
+
+	height := 171
+	email := "[EMAIL_ADDRESS]"
+	isAdmin := true
+
+	fmt.Println("height: ", height)
+	fmt.Println("email: ", email)
+	fmt.Println("isAdmin: ", isAdmin)
 }

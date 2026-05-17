@@ -19,6 +19,10 @@ func main() {
 	}
 	scores["Carol"] = 88
 
+	scores["Seungjun"] = 100
+
+	fmt.Println("map:", scores)
+
 	aliceScore, ok := scores["Alice"]
 	if ok {
 		fmt.Println("Alice score:", aliceScore)
@@ -27,4 +31,11 @@ func main() {
 	for name, score := range scores {
 		fmt.Printf("%s: %d점\n", name, score)
 	}
+
+	totalscore := 0
+	for _, score := range scores {
+		totalscore += score
+	}
+
+	fmt.Println("average score:", totalscore/len(scores))
 }
