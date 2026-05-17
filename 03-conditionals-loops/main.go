@@ -37,4 +37,11 @@ func main() {
 	for index, value := range fruits {
 		fmt.Printf("[%d] %s\n", index, value)
 	}
+
+	fmt.Println("1~100까지 숫자 중 짝수 출력 :")
+	for i := 1; i <= 100; i++ {
+		if i%2 == 0 {
+			fmt.Println(i)
+		}
+	}
 }
